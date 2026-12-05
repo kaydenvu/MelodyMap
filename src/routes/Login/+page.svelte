@@ -91,7 +91,7 @@
     .auth-container form > label {
         display: block;
         margin: 1.25rem 0;
-        color: #404b5f;
+        color: var(--color-muted);
         font-size: 0.9rem;
         font-weight: 600;
     }
@@ -103,7 +103,7 @@
         margin-top: 0.45rem;
         border: 1px solid var(--color-border);
         border-radius: 0.65rem;
-        background: #fff;
+        background: var(--color-surface);
         color: var(--color-ink);
     }
 

@@ -958,7 +958,7 @@ function calculateAndDisplayRoute(origin, destination) {
         padding: 0.65rem 0.75rem;
         border: 1px solid var(--color-border);
         border-radius: 0.65rem;
-        background: #fff;
+        background: var(--color-surface);
         color: var(--color-ink);
         font-size: 0.9rem;
     }
@@ -1012,7 +1012,7 @@ function calculateAndDisplayRoute(origin, destination) {
         padding: 0.9rem;
         border: 1px solid var(--color-border);
         border-radius: 0.75rem;
-        background: #fff;
+        background: var(--color-surface);
         color: var(--color-ink);
     }
 
@@ -1053,8 +1053,8 @@ function calculateAndDisplayRoute(origin, destination) {
     }
 
     #load-more-button:disabled {
-        background: #dce2ed;
-        color: #7a8495;
+        background: var(--color-soft);
+        color: var(--color-muted);
     }
 
     .button-container {

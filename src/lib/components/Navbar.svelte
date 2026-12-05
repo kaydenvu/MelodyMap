@@ -3,9 +3,10 @@
 <script>
   import { signOut } from "firebase/auth";
   import { auth } from "$lib/firebase.client.js";
-  import { onMount } from "svelte";
+  import { getContext, onMount } from "svelte";
   import { page } from "$app/stores";
 
+  const { theme, toggleTheme } = getContext('theme');
   let user = null;
   let menuOpen = false;
   
@@ -45,6 +46,16 @@
       <li><a href="/" class:active={$page.url.pathname === '/'} on:click={() => (menuOpen = false)}>Explore</a></li>
       <li><a href="/about" class:active={$page.url.pathname === '/about'} on:click={() => (menuOpen = false)}>About</a></li>
       <li><a href="/account" class:active={$page.url.pathname === '/account'} on:click={() => (menuOpen = false)}>Account</a></li>
+      <li>
+        <button
+          type="button"
+          class="theme-toggle"
+          aria-label={`Switch to ${$theme === 'dark' ? 'light' : 'dark'} mode`}
+          on:click={toggleTheme}
+        >
+          {$theme === 'dark' ? 'Light mode' : 'Dark mode'}
+        </button>
+      </li>
       {#if user}
         <li><a href="/settings" class:active={$page.url.pathname === '/settings'} on:click={() => (menuOpen = false)}>Settings</a></li>
         <li><button on:click={handleSignOut} class="signout-button">Sign out</button></li>
@@ -61,8 +72,8 @@
     top: 0;
     z-index: 99;
     width: 100%;
-    border-bottom: 1px solid #e8ebf2;
-    background: rgb(255 255 255 / 94%);
+    border-bottom: 1px solid var(--color-nav-border);
+    background: var(--color-nav-bg);
     backdrop-filter: blur(16px);
   }
 
@@ -79,12 +90,12 @@
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    color: #172033;
+    color: var(--color-nav-ink);
     text-decoration: none;
   }
 
   .brand:hover {
-    color: #172033;
+    color: var(--color-nav-ink);
     text-decoration: none;
   }
 
@@ -122,7 +133,8 @@
   }
 
   .nav-links a,
-  .signout-button {
+  .signout-button,
+  .theme-toggle {
     display: inline-flex;
     align-items: center;
     min-height: 42px;
@@ -130,7 +142,7 @@
     border: 0;
     border-radius: 0.65rem;
     background: transparent;
-    color: #4b5567;
+    color: var(--color-nav-muted);
     text-decoration: none;
     font-size: 0.94rem;
     font-weight: 600;
@@ -139,20 +151,26 @@
 
   .nav-links a:hover,
   .nav-links a.active,
-  .signout-button:hover {
-    background: #f0f3f9;
-    color: #172033;
+  .signout-button:hover,
+  .theme-toggle:hover {
+    background: var(--color-nav-hover);
+    color: var(--color-nav-ink);
     text-decoration: none;
   }
 
   .nav-links a.sign-in-link {
     padding-inline: 1.1rem;
-    background: #172033;
-    color: #fff;
+    background: var(--color-nav-cta-bg);
+    color: var(--color-nav-cta-ink);
   }
 
-  .signout-button {
+  .signout-button,
+  .theme-toggle {
     cursor: pointer;
+  }
+
+  .theme-toggle {
+    border: 0;
   }
 
   .mobile-toggle {
@@ -160,9 +178,9 @@
     width: 42px;
     height: 42px;
     padding: 0.65rem;
-    border: 1px solid #e2e7f0;
+    border: 1px solid var(--color-border);
     border-radius: 0.7rem;
-    background: #fff;
+    background: var(--color-surface);
   }
 
   .mobile-toggle span {
@@ -170,7 +188,7 @@
     height: 2px;
     margin: 4px 0;
     border-radius: 2px;
-    background: #172033;
+    background: var(--color-nav-ink);
   }
 
   @media (max-width: 720px) {
@@ -192,8 +210,8 @@
       align-items: stretch;
       gap: 0.25rem;
       padding: 0.75rem 1rem 1rem;
-      border-bottom: 1px solid #e8ebf2;
-      background: #fff;
+      border-bottom: 1px solid var(--color-nav-border);
+      background: var(--color-surface);
       box-shadow: 0 16px 24px rgb(23 32 51 / 8%);
     }
 
@@ -203,7 +221,8 @@
     }
 
     .nav-links a,
-    .signout-button {
+    .signout-button,
+    .theme-toggle {
       width: 100%;
       justify-content: flex-start;
     }

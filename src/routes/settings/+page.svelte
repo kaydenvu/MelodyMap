@@ -244,14 +244,14 @@
     }
   
     .alert.success {
-      border-color: #ccebd8;
-      background: #effaf3;
-      color: #17653a;
+      border-color: var(--color-success-border);
+      background: var(--color-success-bg);
+      color: var(--color-success-ink);
     }
   
     .alert.error {
-      border-color: #f0d0d0;
-      background: #fff3f3;
+      border-color: var(--color-error-border);
+      background: var(--color-error-bg);
       color: var(--color-danger);
     }
   
@@ -309,7 +309,7 @@
       margin: 0.25rem 0 0.8rem;
       border: 1px solid var(--color-border);
       border-radius: 0.65rem;
-      background: #fff;
+      background: var(--color-surface);
       color: var(--color-ink);
     }
   

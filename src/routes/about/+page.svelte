@@ -105,7 +105,7 @@
     .author img {
         width: 58px;
         height: 58px;
-        border: 2px solid #fff;
+        border: 2px solid var(--color-border);
         border-radius: 50%;
         object-fit: cover;
     }
