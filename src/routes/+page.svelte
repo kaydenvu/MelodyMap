@@ -7,7 +7,7 @@
     import pkg from 'ngeohash';
     import { onMount, onDestroy } from 'svelte';
     import { goto } from '$app/navigation'; 
-    import { writable } from 'svelte/store';
+    import { writable, get } from 'svelte/store';
     import { db, auth } from '$lib/firebase.client.js';
     import { onAuthStateChanged } from "firebase/auth";
     import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -163,8 +163,6 @@
             fetchMusicEvents(lat, lng)
                 .then((data) => {
                     console.log("Fetched music events:", data);
-                    processConcertData(data);  // Process concert data as required
-                    updateConcertList(data);   // Update the concert list with the new data
                 })
                 .catch((error) => {
                     console.error("Error fetching music events:", error);
@@ -198,10 +196,7 @@
         clearMarkers();
 
         // Fetch new events and update the list
-        fetchMusicEvents(lat, lng).then((data) => {
-            processConcertData(data);
-            updateConcertList(data);
-        });
+        fetchMusicEvents(lat, lng);
     }
 
     function clearMarkers() {
@@ -225,10 +220,7 @@
             lng = position.coords.longitude;
 
             map_object.setCenter({ lat, lng });
-            fetchMusicEvents(lat, lng).then((data) => {
-                processConcertData(data);
-                updateConcertList(data);
-            });
+            fetchMusicEvents(lat, lng);
         }, (error) => {
             console.error('Error getting current position:', error);
         });
@@ -242,18 +234,18 @@
             fetch(concertEndpoint)
                 .then(response => response.json())
                 .then(data => {
-                    // Process and update concert data
-                    processConcertData(data);
-                    updateConcertList(data);
+                    clearMarkers();
+
+                    const events = data._embedded?.events || [];
 
                     // Check if there are more events to load
-                    if (data._embedded.events.length < currentPageSize) {
+                    if (events.length < currentPageSize) {
                         showLoadMoreButton = false;
                     } else {
                         showLoadMoreButton = true;
                     }
-                    concerts.set(data._embedded.events || []);
-                    filteredConcerts.set(data._embedded.events || []);
+                    concerts.set(events);
+                    filterSearch();
 
                     // Resolve the promise with the data
                     resolve(data);
@@ -286,6 +278,7 @@
             position: { lat, lng },
             title: event.name
         });
+        concertMarkers.push(marker);
 
         marker.addListener('click', () => {
         showConcertList(); // Show the concert list when a marker is clicked
@@ -361,41 +354,44 @@
 
     function processConcertData(data) {
         if (!data || !data._embedded || !data._embedded.events) {
-            console.error('No events found in the data.');
             return;
         }
 
         data._embedded.events.forEach(event => {
-            const { venues } = event._embedded;
+            const venues = event._embedded?.venues;
             if (venues && venues.length > 0) {
                 const venue = venues[0];
-                const latitude = parseFloat(venue.location.latitude);
-                const longitude = parseFloat(venue.location.longitude);
-                create_marker(latitude, longitude, event);
+                const latitude = parseFloat(venue.location?.latitude);
+                const longitude = parseFloat(venue.location?.longitude);
+                if (Number.isFinite(latitude) && Number.isFinite(longitude)) {
+                    create_marker(latitude, longitude, event);
+                }
             }
         });
     }
 
-	function updateConcertList(data) {
+	function updateConcertList(events = []) {
         const concertListElement = document.getElementById('concert-list-items');
-        concertListElement.innerHTML = ''; // Clear previous list
+        if (!concertListElement) return;
+
+        concertListElement.innerHTML = '';
+
+        if (!events.length) {
+            const emptyItem = document.createElement('li');
+            emptyItem.className = 'concert-item';
+            emptyItem.textContent = 'No concerts match your search.';
+            concertListElement.appendChild(emptyItem);
+            return;
+        }
 
         const uniqueEventNames = new Set();
-        const searchType = document.getElementById('search-type').value;
-        const searchInput = document.getElementById('search-input').value.toLowerCase();
-
-        // Sort the events by start date in ascending order
-        data._embedded.events.sort((a, b) => {
-            const dateA = new Date(a.dates.start.localDate);
-            const dateB = new Date(b.dates.start.localDate);
+        events.sort((a, b) => {
+            const dateA = new Date(a.dates?.start?.localDate || 0);
+            const dateB = new Date(b.dates?.start?.localDate || 0);
             return dateA - dateB;
         });
 
-        data._embedded.events.forEach((event, index) => {
-
-            const eventName = event.name.toLowerCase();
-            const venueName = event._embedded.venues[0].name.toLowerCase();
-            
+        events.forEach((event) => {
             if (!uniqueEventNames.has(event.name)) {
             const concertItem = document.createElement('li');
             concertItem.className = 'concert-item';
@@ -413,7 +409,7 @@
             eventDetailDiv.appendChild(startDate);
 
             const venueName = document.createElement('p');
-            venueName.textContent = `Venue: ${event._embedded.venues[0].name}`;
+            venueName.textContent = `Venue: ${event._embedded?.venues?.[0]?.name || 'Unavailable'}`;
             eventDetailDiv.appendChild(venueName);
 
             const startDateTime = document.createElement('p');
@@ -423,7 +419,7 @@
             eventDetailDiv.appendChild(startDateTime);
 
             const address = document.createElement('p');
-            address.textContent = `Address: ${event._embedded.venues[0].address.line1}`;
+            address.textContent = `Address: ${event._embedded?.venues?.[0]?.address?.line1 || 'Unavailable'}`;
             eventDetailDiv.appendChild(address);
 
             if (event.url) { // Check if the event.url property exists
@@ -450,28 +446,32 @@
  // Function to filter concerts based on search input
     function filterSearch() {
         const query = searchInput.toLowerCase().trim();
-        concerts.subscribe((concertList) => {
-            let result = concertList.filter((concert) => {
-                const eventName = concert.name.toLowerCase();
-                const venueName = concert._embedded.venues[0].name.toLowerCase();
-                
-                if (searchType === 'artist') {
-                    return eventName.includes(query);
-                } else if (searchType === 'venue') {
-                    return venueName.includes(query);
-                }
-                return false;
-            });
+        const concertList = get(concerts);
+        const result = concertList.filter((concert) => {
+            if (!query) return true;
 
-            // Sort filtered results by start date
-            result.sort((a, b) => {
-                const dateA = new Date(a.dates.start.localDate);
-                const dateB = new Date(b.dates.start.localDate);
-                return dateA - dateB;
-            });
+            const eventName = concert.name?.toLowerCase() || '';
+            const venueName = concert._embedded?.venues?.[0]?.name?.toLowerCase() || '';
+            const attractions = (concert._embedded?.attractions || [])
+                .map((attraction) => attraction.name?.toLowerCase() || '')
+                .join(' ');
 
-            filteredConcerts.set(result); // Update the filtered concert list
+            if (searchType === 'venue') {
+                return venueName.includes(query);
+            }
+            return eventName.includes(query) || attractions.includes(query);
         });
+
+        result.sort((a, b) => {
+            const dateA = new Date(a.dates?.start?.localDate || 0);
+            const dateB = new Date(b.dates?.start?.localDate || 0);
+            return dateA - dateB;
+        });
+
+        filteredConcerts.set(result);
+        updateConcertList(result);
+        clearMarkers();
+        processConcertData({ _embedded: { events: result } });
     }
 
 
@@ -638,7 +638,7 @@ function calculateAndDisplayRoute(origin, destination) {
     <div id="sidebar-container">
         <h2>Concerts</h2>
         <div class="search-container" style="margin-bottom: 20px;">
-            <select id="search-type" style="width: 100%; padding: 8px; margin-bottom: 10px;">
+            <select id="search-type" bind:value={searchType} on:change={filterSearch} style="width: 100%; padding: 8px; margin-bottom: 10px;">
                 <option value="artist">Artist</option>
                 <option value="venue">Venue</option>
             </select>
@@ -646,6 +646,8 @@ function calculateAndDisplayRoute(origin, destination) {
                 type="text" 
                 id="search-input" 
                 bind:value={searchInput} 
+                on:input={filterSearch}
+                on:keydown={(event) => event.key === 'Enter' && filterSearch()}
                 placeholder="Search by concert or artist" 
                 style="width: 100%; padding: 8px; margin-bottom: 10px;" 
             />
