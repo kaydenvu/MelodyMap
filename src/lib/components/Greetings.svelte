@@ -1,14 +1,14 @@
 <script>
     import { onMount, onDestroy } from 'svelte';
-    import { goto } from '$app/navigation';
     import { fade } from 'svelte/transition';
     import { quintOut } from 'svelte/easing';
 
-    let showGreetings = true;
+    let showGreetings = false;
     let currentSection = 1;
     let interval;
 
     onMount(() => {
+        showGreetings = !sessionStorage.getItem('melodyMapExploreDismissed');
         interval = setInterval(() => {
             currentSection = currentSection === 2 ? 1 : currentSection + 1;
             if (document.getElementById(`toggle${currentSection}`))
@@ -21,8 +21,8 @@
     });
 
     function handleExplore() {
+        sessionStorage.setItem('melodyMapExploreDismissed', 'true');
         showGreetings = false;
-        goto('/');
     }
 </script>
 

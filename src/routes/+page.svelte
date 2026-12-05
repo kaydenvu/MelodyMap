@@ -38,16 +38,62 @@
     // Define the search input and search type
     let searchType = "artist"; // Default search type (artist or venue)
     let searchInput = ""; // This is the text input for search
+    let saveMessage = "";
+    let savedEventIds = new Set();
+    let savedEventsLoaded = false;
 
     let user = writable(null);  // To store user information
     let loading = writable(true); // To handle loading state
 
-    onMount(() => {
-        onAuthStateChanged(auth, (currentUser) => {
+    onMount(() => onAuthStateChanged(auth, (currentUser) => {
             user.set(currentUser); // Set the user variable based on authentication state
             loading.set(false); // Set loading to false after checking auth state
-        });
-    });
+            savedEventIds = new Set();
+            savedEventsLoaded = !currentUser;
+            if (currentUser) {
+                loadSavedEventIds(currentUser.uid);
+            } else {
+                updateConcertList(get(filteredConcerts));
+            }
+    }));
+
+    async function loadSavedEventIds(userId) {
+        try {
+            const savedEventsQuery = query(
+                collection(db, 'saved_events'),
+                where('userId', '==', userId)
+            );
+            const snapshot = await getDocs(savedEventsQuery);
+            if (auth.currentUser?.uid !== userId) return;
+
+            savedEventIds = new Set(
+                snapshot.docs
+                    .map((savedEvent) => savedEvent.data().eventId)
+                    .filter(Boolean)
+            );
+        } catch (error) {
+            console.error('Error loading saved events:', error);
+            saveMessage = 'Could not check your saved events. Please try again.';
+        } finally {
+            if (auth.currentUser?.uid === userId) {
+                savedEventsLoaded = true;
+                updateConcertList(get(filteredConcerts));
+            }
+        }
+    }
+
+    function setSaveButtonState(button, event) {
+        const alreadySaved = !!event.id && savedEventIds.has(event.id);
+        button.textContent = alreadySaved
+            ? 'Saved to Account Already'
+            : savedEventsLoaded
+                ? 'Save to My Account'
+                : 'Checking Saved Status...';
+        button.disabled = alreadySaved || !savedEventsLoaded;
+        button.style.backgroundColor = alreadySaved ? '#888' : '#61b0ff';
+        button.style.color = 'white';
+        button.style.cursor = alreadySaved ? 'not-allowed' : 'pointer';
+    }
 
     export function loadMoreEvents() {
         currentPageSize += 50;
@@ -436,6 +482,12 @@
                 eventDetailDiv.appendChild(ticketLink);
             }
 
+            const saveButton = document.createElement('button');
+            saveButton.type = 'button';
+            setSaveButtonState(saveButton, event);
+            saveButton.addEventListener('click', () => saveEventDetails(event, saveButton));
+            eventDetailDiv.appendChild(saveButton);
+
             concertItem.appendChild(eventDetailDiv);
             concertListElement.appendChild(concertItem);
             uniqueEventNames.add(event.name);
@@ -570,50 +622,78 @@ function calculateAndDisplayRoute(origin, destination) {
 
 
     // Function to save event details to Firestore
-    async function saveEventDetails() {
+    async function saveEventDetails(eventToSave = selectedEventDetails, button = null) {
+        const currentUser = auth.currentUser;
+        if (!currentUser) {
+            saveMessage = "Please log in to save this concert.";
+            goto('/Login');
+            return;
+        }
+
+        if (!eventToSave) {
+            saveMessage = "Select a concert before saving it.";
+            return;
+        }
+        if (!eventToSave.id) {
+            saveMessage = "This concert does not have an event ID and cannot be saved.";
+            return;
+        }
+
+        const originalButtonText = button?.textContent;
+        if (button) {
+            button.disabled = true;
+            button.textContent = 'Saving...';
+        }
+        saveMessage = "";
+
         try {
-            const user = auth.currentUser; // Ensure the user is authenticated
-            if (!user) {
-                console.log("User is not logged in");
-                return;
+            const venue = eventToSave._embedded?.venues?.[0];
+            const eventDate = eventToSave.dates?.start?.localDate;
+            if (!eventDate) {
+                throw new Error('The concert is missing its date.');
             }
 
-            // Define the event details you want to save
             const eventData = {
-                userId: user.uid, // User ID from Firebase Authentication
-                name: selectedEventDetails.name,  // Event name
-                date: selectedEventDetails.dates.start.localDate, // Event date
-                time: selectedEventDetails.dates.start.localTime || 'Unavailable', // Event time
-                venue: selectedEventDetails._embedded.venues[0].name, // Venue name
-                address: selectedEventDetails._embedded.venues[0].address.line1, // Venue address
-                url: selectedEventDetails.url, // Event ticket URL
-                savedAt: serverTimestamp()  // Timestamp for when the event is saved
+                userId: currentUser.uid,
+                eventId: eventToSave.id,
+                name: eventToSave.name || 'Concert',
+                date: eventDate,
+                time: eventToSave.dates.start.localTime || 'Unavailable',
+                venue: venue?.name || 'Unavailable',
+                address: venue?.address?.line1 || 'Unavailable',
+                url: eventToSave.url || null,
+                savedAt: serverTimestamp()
             };
 
-             // Query Firestore to check if the event is already saved for this user
             const q = query(
                 collection(db, 'saved_events'),
-                where('userId', '==', user.uid),
-                where('name', '==', eventData.name),
-                where('date', '==', eventData.date)
+                where('userId', '==', currentUser.uid)
             );
 
             const querySnapshot = await getDocs(q);
-
-            // If the event exists, don't save it again
-            if (!querySnapshot.empty) {
-                alert("This event is already saved to your account.");
+            const alreadySaved = querySnapshot.docs.some((savedEvent) => {
+                return savedEvent.data().eventId === eventData.eventId;
+            });
+            if (alreadySaved) {
+                savedEventIds = new Set([...savedEventIds, eventData.eventId]);
+                saveMessage = "This concert is already saved to your account.";
+                updateConcertList(get(filteredConcerts));
+                if (button) setSaveButtonState(button, eventToSave);
                 return;
             }
 
-            // Save the event data to the 'saved_events' collection in Firestore
-            const docRef = await addDoc(collection(db, 'saved_events'), eventData);
-
-            // Successfully saved to Firestore
-            console.log("Event saved with ID: ", docRef.id);
-            alert("Event saved!");
+            await addDoc(collection(db, 'saved_events'), eventData);
+            savedEventIds = new Set([...savedEventIds, eventData.eventId]);
+            saveMessage = "Concert saved to your account.";
+            updateConcertList(get(filteredConcerts));
+            if (button) setSaveButtonState(button, eventToSave);
         } catch (error) {
-            console.error("Error saving event: ", error);
+            console.error("Error saving event:", error);
+            saveMessage = "Could not save this concert. Please try again.";
+            if (button) {
+                button.disabled = false;
+                button.textContent = originalButtonText;
+            }
         }
     }
 
@@ -662,6 +742,9 @@ function calculateAndDisplayRoute(origin, destination) {
         <!-- Concert List -->
         <ul id="concert-list-items" style="list-style: none; padding: 0; margin: 0;">
         </ul>
+        {#if saveMessage}
+            <p role="status">{saveMessage}</p>
+        {/if}
         <button id="load-more-button" on:click={loadMoreEvents}>Load More</button>
     </div>
 </div>
@@ -723,8 +806,20 @@ function calculateAndDisplayRoute(origin, destination) {
         <img src={selectedEventDetails.images[0].url} alt={selectedEventDetails.name} style="width: 100%; max-width: 300px;">
         <p><a href={selectedEventDetails.url} target="_blank">Tickets</a></p>
         {#if $user}
-            <!-- Button to save event if user is logged in -->
-            <p> <button on:click={saveEventDetails} class="login-btn">Save to My Account</button> </p>
+            <p>
+                <button
+                    on:click={(event) => saveEventDetails(selectedEventDetails, event.currentTarget)}
+                    disabled={!savedEventsLoaded || savedEventIds.has(selectedEventDetails.id)}
+                    style="background-color: {savedEventIds.has(selectedEventDetails.id) ? '#888' : '#61b0ff'}; cursor: {savedEventIds.has(selectedEventDetails.id) ? 'not-allowed' : 'pointer'};"
+                    class="login-btn"
+                >
+                    {savedEventIds.has(selectedEventDetails.id)
+                        ? 'Saved to Account Already'
+                        : savedEventsLoaded
+                            ? 'Save to My Account'
+                            : 'Checking Saved Status...'}
+                </button>
+            </p>
         {:else}
             <!-- Button to prompt user to log in -->
             <p>Please <button on:click={() => goto('/Login')} class="login-btn">Log in</button> to save this event.</p>
