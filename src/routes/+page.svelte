@@ -16,7 +16,7 @@
 	const { encode } = pkg;
 
     const PUBLIC_GOOGLE_MAPS_API_KEY = import.meta.env.VITE_PUBLIC_GOOGLE_MAPS_API_KEY;
-    const TICKETMASTER_API_KEY = import.meta.env.VITE_TICKETMASTER_API_KEY;
+    const EVENTS_PAGE_SIZE = 50;
 
     let Map, Marker, InfoWindow;
     let map_object; // the Google Maps object
@@ -31,6 +31,8 @@
 
     let showLoadMoreButton = false; // Track when to show the button
     let isLoading = false; // Track when data is being fetched
+    let eventsErrorMessage = '';
+    let currentEventPage = 0;
     let currentPageUrl = writable(null); // Track the current page URL
     let concerts = writable([]); // Holds the list of concerts
     let filteredConcerts = writable([]); // Holds the filtered concerts
@@ -96,8 +98,13 @@
     }
 
     export function loadMoreEvents() {
-        currentPageSize += 50;
-        fetchMusicEvents(lat, lng);
+        if (isLoading || !showLoadMoreButton || !Number.isFinite(lat) || !Number.isFinite(lng)) {
+            return;
+        }
+
+        fetchMusicEvents(lat, lng, true).catch((error) => {
+            console.error('Error loading more music events:', error);
+        });
     }
     
     const initialMapDisplayOptions = {
@@ -242,7 +249,9 @@
         clearMarkers();
 
         // Fetch new events and update the list
-        fetchMusicEvents(lat, lng);
+        fetchMusicEvents(lat, lng).catch((error) => {
+            console.error('Error searching this map area:', error);
+        });
     }
 
     function clearMarkers() {
@@ -266,41 +275,60 @@
             lng = position.coords.longitude;
 
             map_object.setCenter({ lat, lng });
-            fetchMusicEvents(lat, lng);
+            fetchMusicEvents(lat, lng).catch((error) => {
+                console.error('Error searching near current position:', error);
+            });
         }, (error) => {
             console.error('Error getting current position:', error);
         });
     }
-    let currentPageSize = 50;
-    function fetchMusicEvents(latitude, longitude) {
-        return new Promise((resolve, reject) => {
-            const geoHash = calculateGeoHash(latitude, longitude);
-            const concertEndpoint = `https://app.ticketmaster.com/discovery/v2/events.json?apikey=${TICKETMASTER_API_KEY}&keyword=music&radius=50&locale=*&geoPoint=${geoHash}&size=${currentPageSize}`;
+    async function fetchMusicEvents(latitude, longitude, append = false) {
+        if (isLoading) return;
 
-            fetch(concertEndpoint)
-                .then(response => response.json())
-                .then(data => {
-                    clearMarkers();
+        const page = append ? currentEventPage + 1 : 0;
+        isLoading = true;
+        eventsErrorMessage = '';
+        if (!append) {
+            currentEventPage = 0;
+            showLoadMoreButton = false;
+        }
 
-                    const events = data._embedded?.events || [];
+        try {
+            const params = new URLSearchParams({
+                latitude: String(latitude),
+                longitude: String(longitude),
+                page: String(page)
+            });
+            const response = await fetch(`/api/events?${params}`);
+            const data = await response.json();
+            if (!response.ok) {
+                throw new Error(data.error || `Event search failed (${response.status}).`);
+            }
 
-                    // Check if there are more events to load
-                    if (events.length < currentPageSize) {
-                        showLoadMoreButton = false;
-                    } else {
-                        showLoadMoreButton = true;
-                    }
-                    concerts.set(events);
-                    filterSearch();
+            const newEvents = data._embedded?.events || [];
+            const existingEvents = append ? get(concerts) : [];
+            const existingIds = new Set(existingEvents.map((event) => event.id));
+            const events = append
+                ? [...existingEvents, ...newEvents.filter((event) => !existingIds.has(event.id))]
+                : newEvents;
 
-                    // Resolve the promise with the data
-                    resolve(data);
-                })
-                .catch(error => {
-                    console.error('Error fetching music events:', error);
-                    reject(error);  // Reject the promise if there's an error
-                });
-        });
+            currentEventPage = page;
+            const pageInfo = data.page;
+            showLoadMoreButton = pageInfo
+                ? pageInfo.number + 1 < pageInfo.totalPages
+                : newEvents.length === EVENTS_PAGE_SIZE;
+            concerts.set(events);
+            filterSearch();
+            return data;
+        } catch (error) {
+            console.error('Error fetching music events:', error);
+            eventsErrorMessage = error instanceof Error
+                ? `Could not load concerts: ${error.message}`
+                : 'Could not load concerts. Please try again.';
+            throw error;
+        } finally {
+            isLoading = false;
+        }
     }
     function calculateGeoHash(latitude, longitude) {
         return encode(latitude, longitude, 5); // GeoHash precision
@@ -742,10 +770,15 @@ function calculateAndDisplayRoute(origin, destination) {
         <!-- Concert List -->
         <ul id="concert-list-items" style="list-style: none; padding: 0; margin: 0;">
         </ul>
+        {#if eventsErrorMessage}
+            <p role="alert">{eventsErrorMessage}</p>
+        {/if}
         {#if saveMessage}
             <p role="status">{saveMessage}</p>
         {/if}
-        <button id="load-more-button" on:click={loadMoreEvents}>Load More</button>
+        <button id="load-more-button" on:click={loadMoreEvents} disabled={isLoading || !showLoadMoreButton}>
+            {isLoading ? 'Loading...' : 'Load More'}
+        </button>
     </div>
 </div>
 <!-- 
