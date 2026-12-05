@@ -11,7 +11,7 @@ const config = {
         }),
 
         kit: {
-                adapter: adapter({ runtime: 'nodejs20.x' }),
+                adapter: adapter({ runtime: 'nodejs26.x' }),
                 // Additional kit options can go here
                 alias: {
                         $components: 'src/components',
