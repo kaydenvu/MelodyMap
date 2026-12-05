@@ -1,6 +1,6 @@
 // Import the functions you need from the SDKs you need
 import { deleteApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { getAuth, setPersistence, inMemoryPersistence } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // Your web app's Firebase configuration
@@ -32,11 +32,6 @@ if (typeof window !== 'undefined') {
   auth = getAuth(firebaseApp);
   db = getFirestore(firebaseApp);
 
-  // Optional: Set persistence for auth (if needed)
-  setPersistence(auth, inMemoryPersistence)
-    .catch((error) => {
-      console.error('Error setting persistence:', error);
-    });
 }
 
 export { db, auth };
