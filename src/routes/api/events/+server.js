@@ -9,6 +9,7 @@ export async function GET({ url, fetch }) {
     const latitudeValue = url.searchParams.get('latitude');
     const longitudeValue = url.searchParams.get('longitude');
     const pageValue = url.searchParams.get('page') ?? '0';
+    const artist = url.searchParams.get('artist')?.trim();
     const latitude = Number(latitudeValue);
     const longitude = Number(longitudeValue);
     const page = Number(pageValue);
@@ -24,7 +25,8 @@ export async function GET({ url, fetch }) {
         longitude > 180 ||
         !Number.isSafeInteger(page) ||
         page < 0 ||
-        page > 100
+        page > 100 ||
+        (artist !== undefined && artist.length > 100)
     ) {
         return json({ error: 'Invalid event search location or page.' }, { status: 400 });
     }
@@ -37,7 +39,7 @@ export async function GET({ url, fetch }) {
     const ticketmasterUrl = new URL('https://app.ticketmaster.com/discovery/v2/events.json');
     ticketmasterUrl.search = new URLSearchParams({
         apikey: apiKey,
-        keyword: 'music',
+        keyword: artist || 'music',
         radius: '50',
         locale: '*',
         geoPoint: encode(latitude, longitude, 5),

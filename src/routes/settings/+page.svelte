@@ -11,6 +11,14 @@
     let errorMessage = writable('');
     let successMessage = writable('');
     let user = writable(null); // Store for user info
+    let spotifyConnected = false;
+    let spotifyArtists = [];
+    let spotifyLoading = false;
+    let spotifySearching = false;
+    let spotifyError = '';
+    let spotifyNotice = '';
+    let spotifyTours = [];
+    let spotifySearchProgress = '';
   
     onMount(() => {
       const unsubscribe = auth.onAuthStateChanged((currentUser) => {
@@ -18,14 +26,162 @@
           user.set(currentUser); // Set the user when authenticated
           currentDisplayName.set(currentUser.displayName || 'No display name set');
           newDisplayName.set(currentUser.displayName || '');
+          loadSpotifyConnection();
         } else {
           user.set(null); // Handle the case where no user is logged in
+          spotifyConnected = false;
+          spotifyArtists = [];
+          spotifyTours = [];
         }
       });
   
+      const callbackResult = new URLSearchParams(window.location.search).get('spotify');
+      if (callbackResult === 'connected') {
+        spotifyNotice = 'Spotify connected successfully.';
+      } else if (callbackResult === 'denied') {
+        spotifyError = 'Spotify access was not approved.';
+      } else if (callbackResult === 'error') {
+        spotifyError = 'Could not connect Spotify. Please try again.';
+      }
+      if (callbackResult) {
+        goto('/settings', { replaceState: true, keepFocus: true, noScroll: true });
+      }
+
       // Clean up the listener when the component is destroyed
       return () => unsubscribe();
     });
+
+    async function loadSpotifyConnection() {
+      spotifyLoading = true;
+      spotifyError = '';
+      try {
+        const response = await fetch('/api/spotify/top-artists');
+        const data = await response.json();
+        if (response.status === 401) {
+          spotifyConnected = false;
+          spotifyArtists = [];
+          spotifyError = data.error || 'Reconnect your Spotify account.';
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(data.error || 'Could not check the Spotify connection.');
+        }
+        spotifyConnected = data.connected;
+        spotifyArtists = data.artists || [];
+      } catch (error) {
+        console.error('Error loading Spotify account:', error);
+        spotifyError = error.message || 'Could not check the Spotify connection.';
+      } finally {
+        spotifyLoading = false;
+      }
+    }
+
+    async function disconnectSpotify() {
+      spotifyLoading = true;
+      spotifyError = '';
+      spotifyNotice = '';
+      try {
+        const response = await fetch('/api/spotify/disconnect', { method: 'POST' });
+        if (!response.ok) {
+          throw new Error('Could not disconnect Spotify. Please try again.');
+        }
+        spotifyConnected = false;
+        spotifyArtists = [];
+        spotifyTours = [];
+        spotifyNotice = 'Spotify disconnected.';
+      } catch (error) {
+        console.error('Error disconnecting Spotify:', error);
+        spotifyError = error.message || 'Could not disconnect Spotify.';
+      } finally {
+        spotifyLoading = false;
+      }
+    }
+
+    function getCurrentCoordinates() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject(new Error('Location access is not available in this browser.'));
+          return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (position) => resolve({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          }),
+          () => reject(new Error('Allow location access to search for nearby concerts.')),
+          { timeout: 10000 }
+        );
+      });
+    }
+
+    function normalizeArtistName(name) {
+      const normalized = name
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+      return normalized || name.trim().toLowerCase();
+    }
+
+    async function findTopArtistTours() {
+      if (spotifySearching || !spotifyArtists.length) return;
+
+      spotifySearching = true;
+      spotifyError = '';
+      spotifyNotice = '';
+      spotifyTours = [];
+
+      try {
+        const location = await getCurrentCoordinates();
+        const matches = [];
+
+        for (const artist of spotifyArtists) {
+          spotifySearchProgress = `Searching for ${artist.name}...`;
+          const params = new URLSearchParams({
+            latitude: String(location.latitude),
+            longitude: String(location.longitude),
+            page: '0',
+            artist: artist.name
+          });
+          const response = await fetch(`/api/events?${params}`);
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.error || `Could not search for ${artist.name}.`);
+          }
+
+          const targetName = normalizeArtistName(artist.name);
+          const events = (data._embedded?.events || []).filter((event) => {
+            const eventArtistNames = [
+              event.name,
+              ...(event._embedded?.attractions || []).map((attraction) => attraction.name)
+            ];
+            return eventArtistNames.some((name) => {
+              const normalizedName = normalizeArtistName(name || '');
+              return normalizedName === targetName
+                || ` ${normalizedName} `.includes(` ${targetName} `);
+            });
+          });
+          matches.push(...events.map((event) => ({ artist: artist.name, event })));
+        }
+
+        spotifyTours = matches.sort((a, b) => {
+          const dateA = new Date(a.event.dates?.start?.localDate || 0);
+          const dateB = new Date(b.event.dates?.start?.localDate || 0);
+          return dateA - dateB;
+        });
+        spotifyNotice = spotifyTours.length
+          ? `Found ${spotifyTours.length} nearby event${spotifyTours.length === 1 ? '' : 's'} for your top artists.`
+          : 'No nearby events were found for your top artists.';
+      } catch (error) {
+        console.error('Error searching top artists tours:', error);
+        spotifyError = error.message || 'Could not search for your artists. Please try again.';
+      } finally {
+        spotifySearching = false;
+        spotifySearchProgress = '';
+      }
+    }
   
     const updateUserName = async () => {
       const name = $newDisplayName.trim();
@@ -126,6 +282,58 @@
           Clear Display Name
         </button>
       </section>
+
+      <section class="spotify-section">
+        <h2>Spotify</h2>
+        {#if spotifyError}
+          <div class="alert error"><p>{spotifyError}</p></div>
+        {/if}
+        {#if spotifyNotice}
+          <div class="alert success"><p>{spotifyNotice}</p></div>
+        {/if}
+        {#if spotifyConnected}
+          <p>Spotify is connected. Your top artists are based on your listening history from the last six months.</p>
+          {#if spotifyArtists.length}
+            <ol>
+              {#each spotifyArtists as artist (artist.id)}
+                <li>{artist.name}</li>
+              {/each}
+            </ol>
+            <button on:click={findTopArtistTours} disabled={spotifySearching || spotifyLoading}>
+              {spotifySearching ? 'Searching...' : 'Find Nearby Tours'}
+            </button>
+            {#if spotifySearchProgress}
+              <p aria-live="polite">{spotifySearchProgress}</p>
+            {/if}
+            {#if spotifyTours.length}
+              <ul class="tour-results">
+                {#each spotifyTours as result (`${result.artist}-${result.event.id}`)}
+                  <li>
+                    <h3>{result.artist}</h3>
+                    <p>{result.event.name}</p>
+                    <p>Date: {result.event.dates?.start?.localDate || 'Unavailable'}</p>
+                    <p>Venue: {result.event._embedded?.venues?.[0]?.name || 'Unavailable'}</p>
+                    {#if result.event.url}
+                      <p><a href={result.event.url} target="_blank" rel="noreferrer">Tickets</a></p>
+                    {/if}
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          {:else if !spotifyLoading}
+            <p>Spotify did not return any top artists for this account yet.</p>
+          {/if}
+          <button on:click={disconnectSpotify} class="disconnect-spotify" disabled={spotifyLoading || spotifySearching}>
+            {spotifyLoading ? 'Please wait...' : 'Disconnect Spotify'}
+          </button>
+        {:else}
+          <p>Connect Spotify to find nearby concerts for your top artists.</p>
+          <a class="spotify-connect" href="/api/spotify/connect">
+            {spotifyLoading ? 'Checking Spotify...' : 'Connect Spotify'}
+          </a>
+        {/if}
+      </section>
+
        <!-- Button to go back to homepage -->
     <section class="go-home">
         <button on:click={goToHomepage} class="back-home-button">
@@ -172,6 +380,39 @@
   
     .profile-section {
       margin-bottom: 2rem;
+    }
+
+    .spotify-section {
+      margin: 2rem 0;
+    }
+
+    .spotify-section ol,
+    .tour-results {
+      margin: 1rem 0;
+      padding-left: 1.5rem;
+    }
+
+    .tour-results li {
+      margin-bottom: 1rem;
+      padding: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      list-style: none;
+    }
+
+    .spotify-connect {
+      display: inline-block;
+      margin-top: 0.75rem;
+      padding: 10px 15px;
+      border-radius: 5px;
+      background: #1db954;
+      color: white;
+      text-decoration: none;
+    }
+
+    .disconnect-spotify {
+      margin-top: 1rem;
+      background-color: #dc3545;
     }
   
     input {

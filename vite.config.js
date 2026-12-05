@@ -11,6 +11,11 @@ export default defineConfig({
         enhancedImages(),
         sveltekit() // SvelteKit's Vite plugin
     ],
+    server: {
+        host: '127.0.0.1',
+        port: 5173,
+        strictPort: true
+    },
     resolve: {
         alias: {
             $components: path.resolve('./src/components'), // Alias for components
