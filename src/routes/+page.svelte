@@ -738,6 +738,14 @@ function calculateAndDisplayRoute(origin, destination) {
     <title>{title}</title>
 </svelte:head>
 
+<header class="explore-heading">
+    <div>
+        <p class="eyebrow">LIVE MUSIC, CLOSER TO YOU</p>
+        <h1>Find your next show.</h1>
+    </div>
+    <p>Explore concerts around your location, then save the ones you want to see.</p>
+</header>
+
 <div id="app-container">
     <div id="map-container">
         <div id="map"></div>
@@ -745,8 +753,8 @@ function calculateAndDisplayRoute(origin, destination) {
 
     <div id="sidebar-container">
         <h2>Concerts</h2>
-        <div class="search-container" style="margin-bottom: 20px;">
-            <select id="search-type" bind:value={searchType} on:change={filterSearch} style="width: 100%; padding: 8px; margin-bottom: 10px;">
+        <div class="search-container">
+            <select id="search-type" bind:value={searchType} on:change={filterSearch}>
                 <option value="artist">Artist</option>
                 <option value="venue">Venue</option>
             </select>
@@ -757,18 +765,16 @@ function calculateAndDisplayRoute(origin, destination) {
                 on:input={filterSearch}
                 on:keydown={(event) => event.key === 'Enter' && filterSearch()}
                 placeholder="Search by concert or artist" 
-                style="width: 100%; padding: 8px; margin-bottom: 10px;" 
             />
             <button 
                 id="search-button" 
-                on:click={filterSearch} 
-                style="width: 100%; padding: 10px; background-color: #61b0ff; color: white; border: none; cursor: pointer;">
+                on:click={filterSearch}>
                 Search
             </button>
         </div>
 
         <!-- Concert List -->
-        <ul id="concert-list-items" style="list-style: none; padding: 0; margin: 0;">
+        <ul id="concert-list-items">
         </ul>
         {#if eventsErrorMessage}
             <p role="alert">{eventsErrorMessage}</p>
@@ -790,19 +796,20 @@ function calculateAndDisplayRoute(origin, destination) {
 	</div>
 -->
 <div class="button-container">
-    <button id="currentPositionBtn" on:click={get_current_position}>Search by Current Position</button>
-    <button id="searchAreaBtn" on:click={onMapViewportChanged}>Search in this area</button>
+    <div class="location-actions">
+        <button id="currentPositionBtn" on:click={get_current_position}>Use my location</button>
+        <button id="searchAreaBtn" on:click={onMapViewportChanged}>Search this map area</button>
+    </div>
     <!-- <button id="clearCoordinatesBtn" on:click={clearCoordinates}>Clear Coordinates</button>
     -->
     <div class="address-search-container">
-        <h1>Search by Address</h1>
-
-        <label for="address">Enter Address:</label>
+        <h2>Search by address</h2>
+        <label for="address">Enter a city or address</label>
         <input 
             type="text" 
             id="address" 
             bind:value={address} 
-            placeholder="Type address" 
+            placeholder="e.g. Seattle, WA"
         />
 
         <button on:click={geocodeAddress}>Search</button>
@@ -863,301 +870,330 @@ function calculateAndDisplayRoute(origin, destination) {
 
 
 <style>
-	@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600;700&display=swap');
-
-	:global {
-        body {
-            background-color: #f0f0f0; 
-        }
-    }
-	.input-container {
-        margin-bottom: 10px;
+    :global(body) {
+        background: var(--color-canvas);
     }
 
-    .input-container label {
-        width: 60px;
-        text-align: right;
-        margin-bottom: 30px;
+    .explore-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 1rem;
+        width: min(100% - 3rem, 1440px);
+        margin: 2.3rem auto 1.2rem;
     }
 
-    .input-container input {
-        flex: 1;
-        padding: 8px;
-        border: 1px solid #ccc;
-        border-radius: 4px;
-        font-size: 16px;
-		margin-right: 36px;
-        transform: translate(0%, 10%);
+    .explore-heading h1 {
+        margin: 0.2rem 0 0;
+        font-size: clamp(2rem, 4vw, 2.8rem);
     }
 
-    .input-container label {
-        font-size: 16px;
-        color: #333;
-    }
-	
-    #map {
-        height: 640px;
-		margin-right: 20px;
-		border-radius: 10px;
-		margin-top: 10px;
+    .explore-heading > p {
+        max-width: 26rem;
+        margin-bottom: 0.25rem;
+        color: var(--color-muted);
     }
 
-	/* Style the buttons */
-	#currentPositionBtn,
-	#searchAreaBtn,
-    #clearCoordinatesBtn{
-		text-align: center;
-		margin-top: 0px;
-		padding: 10px 20px;
-		background-color: #61b0ff; /* Blue background */
-		color: white;
-		border: none;
-		cursor: pointer;
-		border-radius: 5px;
-		transition: background-color 0.3s ease;
-	}
-
-	/* Hover effect */
-	#currentPositionBtn:hover,
-	#searchAreaBtn:hover,
-    #clearCoordinatesBtn:hover{
-		background-color: #4aa0f7; /* Darker blue */
-	}
-
-    /* Container style */
-    .event-details {
-        /* border: 2px solid #BCD8C1; */
-        border-radius: 5px;
-        box-shadow: 0px 10px 12px rgba(0, 0, 0, 0.1);
-        position: absolute;
-        transform: translate(12%, 5%);
-        width: 1000px;
-        padding: 20px;
-        background-color: #252826;
+    .eyebrow {
+        margin-bottom: 0.25rem;
+        color: var(--color-accent);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
     }
-
-    /* Center align all text content */
-    .event-details * {
-        text-align: center;
-        color:#fff
-    }
-
-    /* Style the image */
-    .event-details img {
-        display: block;
-        margin: 0 auto;
-        max-width: 100%;
-        border-radius: 5px;
-        margin-bottom: 10px;
-    }
-
-    /* Style the title */
-    .event-details h2 {
-        font-family: "Poetsen One", sans-serif;
-        color: #fff; 
-        font-size: 24px;
-        margin-bottom: 10px;
-    }
-
-    /* Style the description paragraphs */
-    .event-details p {
-        line-height: 1.6;
-        margin-bottom: 10px;
-        font-family: 'Poppins', sans-serif;
-    }
-
-    /* Style the anchor links */
-    .event-details a {
-        display: inline-block;
-        margin-top: 15px;
-        padding: 8px 20px;
-        background-color: #007bff; /* Blue background color */
-        color: #fff; /* White text color */
-        text-decoration: none;
-        border-radius: 5px;
-        transition: background-color 0.3s ease;
-    }
-
-    /* Hover effect for anchor links */
-    .event-details a:hover {
-        background-color: #0056b3; /* Darker blue */
-    }
-
 
     #app-container {
-        display: flex;
-        height: 100vh; /* Use the full height of the viewport */
-        margin: 0;
-        padding: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(340px, 390px);
+        gap: 1rem;
+        width: min(100% - 3rem, 1440px);
+        height: min(72vh, 790px);
+        min-height: 560px;
+        margin: 0 auto;
+    }
+
+    #map-container,
+    #sidebar-container,
+    .address-search-container {
+        overflow: hidden;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
     }
 
     #map-container {
-        width: 80%;
-		position: relative;
-        flex-grow: 1; /* Allow the map to fill the remaining space */
-        padding: 0;  /* Remove padding */
-        justify-content: space-between;
-        margin-bottom: 0px;
+        min-width: 0;
+    }
+
+    #map {
+        width: 100%;
+        height: 100%;
     }
 
     #sidebar-container {
-        display: none;
-        width: 300px; /* Set a fixed width for the sidebar */
-        overflow-y: auto; /* Add scroll for overflowing content */
-        background-color: white;
-        box-shadow: -2px 0 5px rgba(0, 0, 0, 0.1);
-        padding: 20px; 
-    }
-
-    #concert-list-items {
-        list-style-type: none;
-        padding: 0;
-        margin: 0;
-        color: #656565;
-        margin-bottom: 10px; /* Adjust as needed */
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        padding: 1.1rem;
     }
 
     #sidebar-container h2 {
-        color: #333;                  /* Change the text color */
-        font-size: 1.5em;             /* Set the font size */
-        margin: 0 0 20px 0;           /* Add some margin */
-        padding: 10px;                /* Add some padding */
-        border-bottom: 2px solid #eaeaea; /* Add a bottom border */
-        font-family: Roboto;
-        text-align: center;           /* Center the text */
-        /* Add additional styles as needed */
+        margin: 0 0 1rem;
+        font-size: 1.35rem;
     }
 
-    /* Style for the directions container */
-    #directions-container {
-        background-color: #f8f9fa; /* Light background color */
-        border: 1px solid #ced4da; /* Gray border */
-        border-radius: 8px; /* Rounded corners */
-        padding: 20px; /* Increased padding */
-        max-height: 400px; /* Increased maximum height */
-        overflow-y: auto; /* Enable scrolling */
-        transition: opacity 0.3s ease; /* Fade-in animation */
-        opacity: 0; /* Initially hidden */
-    }
-
-    /* Style for the travel distance */
-    #travel-distance {
-        font-weight: bold;
-        text-align: center;
-        font-size: 1.2em;
-    }
-
-    /* Style for the travel duration */
-    #travel-duration {
-        font-weight: bold;
-        text-align: center;
-    }
-
-    /* Hover effect for the directions container */
-    #directions-container:hover {
-        opacity: 1; /* Show container on hover */
-    }
-
-    /* Animation for expanding/collapsing directions container */
-    @keyframes expandDown {
-        from {
-            max-height: 0;
-            opacity: 0;
-        }
-        to {
-            max-height: 400px;
-            opacity: 1;
-        }
-    }
-
-    /* Apply animation to directions container */
-    #directions-container {
-        animation: expandDown 0.5s ease forwards; /* Animation on opening */
-    }
-
-    /* Style for the load more button */
-    #load-more-button {
-        display: block;
-        margin: 0 auto;
-        padding: 10px 20px;
-        background-color: #61b0ff; /* Blue background */
-        color: white; /* White text color */
-        border: none; /* Remove border */
-        border-radius: 5px; /* Rounded corners */
-        cursor: pointer; /* Change cursor to pointer */
-        transition: background-color 0.3s ease; /* Smooth transition */
-        margin-top: 30px; /* Add some top margin */
-    }
-
-    /* Hover effect for the load more button */
-    #load-more-button:hover {
-        background-color: #4aa0f7; /* Darker blue */
-    }
-
-    /* Style for the search input */
-    #search-input {
-        border: 1px solid #ccc; /* Add border */
-        border-radius: 4px; /* Rounded corners */
-        font-size: 9px; /* Set font size */
-        width: 65%; /* Set width */
-        margin-right: 10px; /* Add right margin */
-        padding: 8px; /* Add padding */
-    }
-
-    /* Style for the search button */
-    #search-button {
-        padding: 6px 10px; /* Add padding */    
-        background-color: #61b0ff; /* Blue background */
-        color: white; /* White text color */
-        border: none; /* Remove border */
-        border-radius: 4px; /* Rounded corners */
-        cursor: pointer; /* Change cursor to pointer */
-        transition: background-color 0.3s ease; /* Smooth transition */
-    }
-
-    /* Hover effect for the search button */
-    #search-button:hover {
-        background-color: #4aa0f7; /* Darker blue */
-    }
-
-    /* Style for the search container */
     .search-container {
-        display: flex; /* Use flexbox */
-        align-items: center; /* Center vertically */
-        margin-bottom: 20px; /* Add bottom margin */
-        padding: 0;  /* Remove padding */
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.55rem;
+        margin-bottom: 0.8rem !important;
     }
 
-    /* Style for the search type select */
+    #search-type,
+    #search-input,
+    #address {
+        width: 100%;
+        min-height: 44px;
+        padding: 0.65rem 0.75rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.65rem;
+        background: #fff;
+        color: var(--color-ink);
+        font-size: 0.9rem;
+    }
+
     #search-type {
-        border: 1px solid #ccc; /* Add border */
-        border-radius: 4px; /* Rounded corners */
-        font-size: 9px; /* Set font size */
-        padding: 6px; /* Add padding */
-        margin-right: 10px; /* Add right margin */
+        grid-column: 1 / -1;
+    }
+
+    #search-button,
+    #load-more-button,
+    #currentPositionBtn,
+    #searchAreaBtn,
+    .login-btn,
+    .address-search-container button {
+        min-height: 42px;
+        padding: 0.65rem 0.9rem;
+        border: 0;
+        border-radius: 0.65rem;
+        background: var(--color-accent);
+        color: #fff;
+        font-size: 0.88rem;
+        font-weight: 600;
+        transition: background 150ms ease, transform 150ms ease;
+    }
+
+    #search-button:hover,
+    #load-more-button:hover:not(:disabled),
+    #currentPositionBtn:hover,
+    #searchAreaBtn:hover,
+    .login-btn:hover,
+    .address-search-container button:hover {
+        background: var(--color-accent-hover);
+        transform: translateY(-1px);
+    }
+
+    #search-button {
+        grid-column: 1 / -1;
+    }
+
+    #concert-list-items {
+        display: grid;
+        gap: 0.65rem;
+        overflow-y: auto;
+        flex: 1;
+        margin: 0;
+        padding: 0 0.15rem 0 0;
+        list-style: none;
+    }
+
+    :global(#concert-list-items .concert-item) {
+        padding: 0.9rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.75rem;
+        background: #fff;
+        color: var(--color-ink);
+    }
+
+    :global(#concert-list-items .event-name) {
+        margin: 0 0 0.55rem;
+        font: 700 1rem/1.35 'Manrope', sans-serif;
+        color: var(--color-ink);
+    }
+
+    :global(#concert-list-items .event-details p) {
+        margin: 0.25rem 0;
+        color: var(--color-muted);
+        font-size: 0.84rem;
+    }
+
+    :global(#concert-list-items .event-details a) {
+        display: inline-block;
+        margin-top: 0.55rem;
+        padding: 0.45rem 0.7rem;
+        border-radius: 0.5rem;
+        background: var(--color-soft) !important;
+        color: var(--color-accent) !important;
+        font-size: 0.82rem;
+        text-decoration: none;
+    }
+
+    :global(#concert-list-items .event-details button) {
+        margin-top: 0.55rem;
+        padding: 0.5rem 0.7rem !important;
+        border: 0 !important;
+        border-radius: 0.5rem !important;
+        font-size: 0.82rem;
+    }
+
+    #load-more-button {
+        align-self: stretch;
+        margin-top: 0.75rem;
+    }
+
+    #load-more-button:disabled {
+        background: #dce2ed;
+        color: #7a8495;
     }
 
     .button-container {
+        display: grid;
+        grid-template-columns: auto minmax(260px, 1fr);
+        align-items: stretch;
+        gap: 1rem;
+        width: min(100% - 3rem, 1440px);
+        margin: 1rem auto 3rem;
+    }
+
+    .location-actions {
         display: flex;
-        flex-direction: row;  /* Align items horizontally */
-        gap: 20px;  /* Space between items */
-        align-items: center;  /* Vertically align items */
-        padding: 0;  /* Remove padding */
-        margin-top: 0px; /* Space between map container and buttons */
+        flex-wrap: wrap;
+        align-content: start;
+        gap: 0.65rem;
+        padding: 1rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
+    }
+
+    .address-search-container {
+        padding: 1rem 1.2rem;
+    }
+
+    .address-search-container h2 {
+        margin-bottom: 0.75rem;
+        font-size: 1.1rem;
+    }
+
+    .address-search-container label {
+        display: block;
+        margin-bottom: 0.35rem;
+        color: var(--color-muted);
+        font-size: 0.85rem;
+    }
+
+    .address-search-container button {
+        margin: 0.65rem 0.5rem 0 0;
+    }
+
+    .address-search-container .error,
+    #sidebar-container [role="alert"] {
+        margin: 0.5rem 0;
+        color: var(--color-danger);
+        font-size: 0.85rem;
+    }
+
+    #directions-container {
+        width: min(100% - 3rem, 1440px);
+        max-height: 400px;
+        margin: 0 auto 2rem;
+        padding: 1rem;
+        overflow: auto;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface);
+    }
+
+    .event-details {
+        position: relative;
+        width: min(100% - 3rem, 780px);
+        margin: 1.5rem auto;
+        padding: 1.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-card);
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
+    }
+
+    .event-details h2 {
+        margin-bottom: 1rem;
+    }
+
+    .event-details p {
+        margin: 0.45rem 0;
+        color: var(--color-muted);
+    }
+
+    .event-details img {
+        display: block;
+        max-width: 100%;
+        margin: 1rem auto;
+        border-radius: 0.75rem;
     }
 
     .login-btn {
-        background-color: #61b0ff; /* Blue background */
-        color: white;  /* White text */
-        border: none;  /* Remove border */
-        padding: 10px 20px;  /* Add padding */
-        border-radius: 5px;  /* Rounded corners */
-        cursor: pointer;  /* Pointer cursor on hover */
-        font-size: 16px;  /* Larger font size */
-        transition: background-color 0.3s ease;  /* Smooth transition for background color */
+        margin-top: 0.5rem;
     }
 
-    .login-btn:hover {
-        background-color: #5096d0; /* Darker blue on hover */
+    @media (max-width: 900px) {
+        #app-container {
+            grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+        }
+    }
+
+    @media (max-width: 680px) {
+        .explore-heading,
+        #app-container,
+        .button-container,
+        #directions-container {
+            width: calc(100% - 2rem);
+        }
+
+        .explore-heading {
+            align-items: flex-start;
+            flex-direction: column;
+            margin-top: 1.5rem;
+        }
+
+        .explore-heading > p {
+            margin: 0;
+        }
+
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            height: auto;
+            min-height: 0;
+        }
+
+        #map-container {
+            height: 48vh;
+            min-height: 320px;
+        }
+
+        #sidebar-container {
+            max-height: 65vh;
+            min-height: 360px;
+        }
+
+        .button-container {
+            grid-template-columns: 1fr;
+        }
+
+        .location-actions > button {
+            flex: 1 1 100%;
+        }
     }
 </style>

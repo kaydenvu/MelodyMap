@@ -72,118 +72,71 @@
 
 <style>
     .auth-container {
-        width: 300px;
-        margin: auto;
-        padding: 2rem;
-        background-color: #f9f9f9;
-        border-radius: 10px;
-        box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+        width: min(calc(100% - 2rem), 440px);
+        margin: clamp(3rem, 9vh, 7rem) auto;
+        padding: clamp(1.5rem, 5vw, 2.75rem);
+        border: 1px solid var(--color-border);
+        border-radius: 1.25rem;
+        background: var(--color-surface);
+        box-shadow: 0 18px 50px rgb(23 32 51 / 8%);
+        text-align: left;
+    }
+
+    .auth-container h1 {
+        margin-bottom: 0.5rem;
+        font-size: 2rem;
         text-align: center;
     }
 
-    h1 {
-        margin-bottom: 1rem;
-    }
-
-    label {
+    .auth-container form > label {
         display: block;
-        margin-bottom: 1rem;
+        margin: 1.25rem 0;
+        color: #404b5f;
+        font-size: 0.9rem;
+        font-weight: 600;
     }
 
-    input {
+    .auth-container input {
         width: 100%;
-        padding: 0.5rem;
+        min-height: 48px;
+        padding: 0.75rem 0.85rem;
+        margin-top: 0.45rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.65rem;
+        background: #fff;
+        color: var(--color-ink);
+    }
+
+    .auth-container form button[type="submit"] {
+        width: 100%;
+        min-height: 48px;
         margin-top: 0.5rem;
-        border: 1px solid #ccc;
-        border-radius: 5px;
+        border: 0;
+        border-radius: 0.65rem;
+        background: var(--color-accent);
+        color: #fff;
+        font-weight: 700;
     }
 
-    button {
-        width: 100%;
-        padding: 0.7rem;
-        background-color: #61b0ff;
-        color: white;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 1rem;
-        margin-top: 1rem;
-    }
-
-    button:hover {
-        background-color: #3a9fd1;
+    .auth-container form button[type="submit"]:hover {
+        background: var(--color-accent-hover);
     }
 
     .error {
-        color: red;
+        color: var(--color-danger);
         margin-bottom: 1rem;
     }
 
-    p {
+    .auth-container > p {
         margin-top: 1rem;
-    }
-
-    a {
-        color: #61b0ff;
-        cursor: pointer;
-    }
-
-    .auth-container {
-        width: 300px;
-        margin: auto;
-        padding: 2rem;
-        background-color: #f9f9f9;
-        border-radius: 10px;
-        box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+        color: var(--color-muted);
         text-align: center;
-    }
-
-    h1 {
-        margin-bottom: 1rem;
-    }
-
-    label {
-        display: block;
-        margin-bottom: 1rem;
-    }
-
-    input {
-        width: 100%;
-        padding: 0.5rem;
-        margin-top: 0.5rem;
-        border: 1px solid #ccc;
-        border-radius: 5px;
-    }
-
-    button {
-        width: 100%;
-        padding: 0.7rem;
-        background-color: #61b0ff;
-        color: white;
-        border: none;
-        border-radius: 5px;
-        cursor: pointer;
-        font-size: 1rem;
-        margin-top: 1rem;
-    }
-
-    button:hover {
-        background-color: #3a9fd1;
-    }
-
-    .error {
-        color: red;
-        margin-bottom: 1rem;
-    }
-
-    p {
-        margin-top: 1rem;
     }
 
     .toggle-link {
         background: none;
         border: none;
-        color: #61b0ff;
+        color: var(--color-accent);
         cursor: pointer;
         text-decoration: underline;
         font-size: inherit;
@@ -191,7 +144,7 @@
     }
 
     .toggle-link:hover {
-        color: #3a9fd1;
+        color: var(--color-accent-hover);
         text-decoration: none;
         background: transparent;
     }

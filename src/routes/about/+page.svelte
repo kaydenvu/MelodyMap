@@ -4,107 +4,131 @@
 
 <Navbar />
 
-<div class="container">
-    <h1>About This App</h1>
-    <p class="description">
-        This site aims to help you find venues near you that have upcoming concerts.
-        This makes it easier for those who want to find a concert near them without
-        the hassle of going through each venue's website to see if anyone is playing there.
-        Why go through each venue when you can see the concerts right on your screen?
-    </p>
-</div>
+<main class="about-page">
+    <section class="about-hero">
+        <p class="eyebrow">ABOUT MELODY MAP</p>
+        <h1>Live music should be easy to find.</h1>
+        <p class="description">
+            Discover concerts around you without checking venue calendars one by one.
+            Explore a map, find artists you love, and keep the shows you’re excited about in one place.
+        </p>
+        <a class="explore-link" href="/">Explore concerts</a>
+    </section>
 
-<div class="created-by">
-    <h2>Created by</h2>
-</div>
-
-<div class="author">
-    <div class="author">
-        <a href="https://github.com/kaydenvu" target="_blank">
+    <section class="creator-card" aria-labelledby="creator-heading">
+        <div>
+            <p class="eyebrow">THE PERSON BEHIND THE MAP</p>
+            <h2 id="creator-heading">Made for music fans.</h2>
+        </div>
+        <a class="author" href="https://github.com/kaydenvu" target="_blank" rel="noreferrer">
             <img src="cat.jpg" alt="Kayden Vu">
-            <h3>Kayden Vu</h3>
+            <span>
+                <strong>Kayden Vu</strong>
+                <small>Creator of Melody Map · GitHub</small>
+            </span>
         </a>
-    </div>
-</div>
+    </section>
+</main>
 
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
-
-    * {
-        margin: 0;
-        padding: 0;
-        box-sizing: border-box;
-    }
-    
-    .container {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        height: 40vh;
-        text-align: center;
+    .about-page {
+        width: min(calc(100% - 3rem), 1120px);
+        margin: 0 auto;
+        padding: 5rem 0;
     }
 
-    h1 {
-        font-size: 3rem;
+    .about-hero {
+        padding: clamp(2rem, 7vw, 5.5rem);
+        border-radius: 1.5rem;
+        background:
+            radial-gradient(ellipse at 85% 15%, rgb(91 130 255 / 28%), transparent 35%),
+            linear-gradient(135deg, #121b31, #263a68);
+        color: #fff;
+    }
+
+    .eyebrow {
+        margin-bottom: 0.75rem;
+        color: #a9c1ff;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+    }
+
+    .about-hero h1 {
+        max-width: 720px;
         margin-bottom: 1rem;
-        color: #333; /* Adjust color as needed */
+        color: #fff;
+        font-size: clamp(2.5rem, 7vw, 4.5rem);
     }
 
     .description {
-        font-size: 1.2rem;
-        line-height: 1.5;
-        max-width: 800px;
-        color: #666; /* Adjust color as needed */
+        max-width: 620px;
+        margin-bottom: 1.75rem;
+        color: #d3dcef;
+        font-size: 1.1rem;
     }
 
-    .created-by {
-        text-align: center;
-        margin-top: 1rem;
-        margin-bottom: 2rem; /* Adjust space above and below the header */
+    .explore-link {
+        display: flex;
+        width: fit-content;
+        padding: 0.75rem 1rem;
+        border-radius: 0.65rem;
+        background: #fff;
+        color: #172033;
+        font-weight: 700;
     }
 
-    .created-by h2 {
-        font-size: 1.8rem;
-        color: #333; /* Adjust color as needed */
+    .creator-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        margin-top: 1.25rem;
+        padding: 1.5rem 2rem;
+        border: 1px solid var(--color-border);
+        border-radius: 1.1rem;
+        background: var(--color-surface);
+        box-shadow: var(--shadow-card);
+    }
+
+    .creator-card h2 {
+        margin: 0;
     }
 
     .author {
         display: flex;
-        flex-direction: column;
         align-items: center;
-        justify-content: center; /* Center the content */
-        margin: 0 1rem;
-        text-align: center; /* Ensure the text is centered */
+        gap: 0.85rem;
+        color: var(--color-ink);
     }
 
     .author img {
-        width: 150px;
-        height: 150px;
+        width: 58px;
+        height: 58px;
+        border: 2px solid #fff;
         border-radius: 50%;
         object-fit: cover;
-        margin-bottom: 0.5rem;
-        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* Add a subtle shadow */
     }
 
-    .author h3 {
-        font-size: 1.2rem;
-        color: #333; /* Adjust color as needed */
+    .author span {
+        display: grid;
     }
 
-    @keyframes fadeIn {
-    0% {
-        opacity: 0;
-    }
-    100% {
-        opacity: 1;
-    }
-}
-
-    .description{
-        animation: fadeIn 1s ease-in-out forwards;
-        opacity: 0; /* Start with opacity 0 */    
+    .author small {
+        color: var(--color-muted);
     }
 
+    @media (max-width: 640px) {
+        .about-page {
+            width: calc(100% - 2rem);
+            padding: 2rem 0;
+        }
+
+        .creator-card {
+            align-items: flex-start;
+            flex-direction: column;
+            padding: 1.25rem;
+        }
+    }
 </style>
 

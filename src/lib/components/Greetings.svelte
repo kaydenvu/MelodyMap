@@ -74,36 +74,37 @@
         left: 0;
         width: 100%;
         height: 100%;
-        background-color: white;
+        padding: 1.5rem;
+        background: #111827;
         text-align: center;
         z-index: 999;
     }
 
     h1 {
-        font-size: 50px;
-        color: #fafafa;
-        padding: 0 1rem;
+        max-width: 20ch;
+        font-size: clamp(2rem, 5vw, 3.75rem);
+        line-height: 1.1;
+        color: #fff;
+        padding: 0 1.5rem;
         animation: fadeIn 1s;
-        font-family: 'system-ui', cursive;
+        font-family: 'Manrope', sans-serif;
     }
 
     button {
-        padding: 1rem 2rem;
-        font-size: 2rem;
-        background-color: #61b0ff;
+        padding: 0.8rem 1.5rem;
+        font-size: 1rem;
+        font-weight: 700;
+        background-color: #5578f5;
         color: white;
         border: none;
-        border-radius: 40px;
+        border-radius: 0.7rem;
         cursor: pointer;
         transition: background-color 0.3s;
-        margin-top: 1rem;
-        font-family: 'Ubuntu', sans-serif;
-        font-weight: 100;
-        margin-bottom: 3rem;
+        margin-top: 1.5rem;
     }
 
     button:hover {
-        background-color: #3A3B3C;
+        background-color: #3c5ed8;
     }
 
     @keyframes fadeIn {
@@ -119,14 +120,18 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  height: 100vh;
-  width: 100vw;
+  width: 100%;
 }
 .content-wrapper {
   display: flex;
-  width: 80vw;
-  min-height: 80vh;
+  width: min(90vw, 1320px);
+  height: min(72vh, 720px);
+  min-height: 420px;
   position: relative;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 1.25rem;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 30%);
 }
 
 input {
@@ -135,7 +140,7 @@ input {
 
 #section-1, #section-2 {
   display: flex;
-  width: 80vw;
+  width: min(90vw, 1320px);
   height: 100%;
   position: absolute;
   top: 0;
@@ -185,7 +190,7 @@ img {
 .info-container {
   width: 50%;
   height: 100%;
-  background-color: #61b0ff;
+  background: linear-gradient(135deg, #1d2b49, #263c70);
   font-weight: 100;
   font-size: 20px;  
   color: white;
@@ -197,7 +202,7 @@ img {
 
 .info-container {
   flex-grow: 1;
-  background-color: #61b0ff;
+  background: linear-gradient(135deg, #1d2b49, #263c70);
   font-weight: 100;
   font-size: 20px;  
   color: white;
@@ -242,6 +247,34 @@ img {
 #toggle3:checked ~ #section-2 .image-container,
 #toggle3:checked ~ #section-2 .info-container {
   transition: transform 0.5s, opacity 0.5s;
+}
+
+@media (max-width: 700px) {
+  .greetings-container {
+    padding: 1rem;
+  }
+
+  .content-wrapper {
+    width: 100%;
+    height: min(70vh, 680px);
+    min-height: 420px;
+  }
+
+  #section-1,
+  #section-2 {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .image-container,
+  .info-container {
+    width: 100%;
+    height: 50%;
+  }
+
+  .image-container img {
+    min-height: 100%;
+  }
 }
 
 </style>

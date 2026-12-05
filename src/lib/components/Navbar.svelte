@@ -1,24 +1,25 @@
 <!-- Navbar.svelte -->
 
 <script>
-  import { getAuth, signOut } from "firebase/auth";
+  import { signOut } from "firebase/auth";
   import { auth } from "$lib/firebase.client.js";
   import { onMount } from "svelte";
+  import { page } from "$app/stores";
 
-  let user = null; // Store user state
+  let user = null;
+  let menuOpen = false;
   
   onMount(() => {
-    // Check if user is signed in (you can also check this in a store for a more global state)
-    auth.onAuthStateChanged((u) => {
-      user = u; // Update user state
+    const unsubscribe = auth.onAuthStateChanged((u) => {
+      user = u;
     });
+    return unsubscribe;
   });
 
   const handleSignOut = async () => {
     try {
       await signOut(auth);
-      // You can also redirect the user or update state here after signing out
-      console.log("User signed out");
+      menuOpen = false;
     } catch (error) {
       console.error("Sign out error: ", error);
     }
@@ -26,146 +27,185 @@
 </script>
 
 <nav>
-  <div class="wrapper">
-    <div class="logo">
-      <enhanced:img id="logoImg" src="/static/melody map logo.png" alt="Logo"></enhanced:img>
-    </div>
-    <input type="radio" name="slider" id="menu-btn">
-    <input type="radio" name="slider" id="close-btn">
-    <ul class="nav-links">
-      <label for="close-btn" class="btn close-btn"><i class="fas fa-times"></i></label>
-      <li><a href="/">Home</a></li>
-      <li><a href="/about" class="desktop-item">About</a></li>
-      <li><a href="/account" class="desktop-item">Account</a></li>
-      
-      <!-- Add Settings link, only visible if user is logged in -->
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="Melody Map home" on:click={() => (menuOpen = false)}>
+      <span class="brand-mark" aria-hidden="true">M</span>
+      <span class="brand-name">Melody Map</span>
+    </a>
+    <button
+      type="button"
+      class="mobile-toggle"
+      aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+      aria-expanded={menuOpen}
+      on:click={() => (menuOpen = !menuOpen)}
+    >
+      <span></span><span></span><span></span>
+    </button>
+    <ul class:open={menuOpen} class="nav-links">
+      <li><a href="/" class:active={$page.url.pathname === '/'} on:click={() => (menuOpen = false)}>Explore</a></li>
+      <li><a href="/about" class:active={$page.url.pathname === '/about'} on:click={() => (menuOpen = false)}>About</a></li>
+      <li><a href="/account" class:active={$page.url.pathname === '/account'} on:click={() => (menuOpen = false)}>Account</a></li>
       {#if user}
-        <li><a href="/settings" class="desktop-item">Settings</a></li>
-        <li><button on:click={handleSignOut} class="signout-button">Sign Out</button></li>
+        <li><a href="/settings" class:active={$page.url.pathname === '/settings'} on:click={() => (menuOpen = false)}>Settings</a></li>
+        <li><button on:click={handleSignOut} class="signout-button">Sign out</button></li>
       {:else}
-        <li><a href="/Login">Sign In/Register</a></li>
+        <li><a href="/Login" class="sign-in-link" on:click={() => (menuOpen = false)}>Sign in</a></li>
       {/if}
     </ul>
-    <label for="menu-btn" class="btn menu-btn"><i class="fas fa-bars"></i></label>
   </div>
 </nav>
 
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400;500;600;700&display=swap');
-  * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: 'Ubuntu Sans', sans-serif;
-    font-size: 20px;
-    font-weight: 400;
-  }
-
-  @keyframes fadeLogo {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0.5;
-    }
-  }
-
-  #logoImg {
-    width: 210px; /* Adjust the width as needed */
-    height: auto; /* Maintain aspect ratio */
-    margin-top: 38px;
-    margin-left: 10px;
-    animation: fadeLogo 3s infinite alternate;
-  }
-
-  #logoImg:hover {
-    cursor: pointer;
-  }
-
-  #logoImg:active {
-    transform: scale(0.95);
-  }
-
   nav {
+    position: sticky;
+    top: 0;
     z-index: 99;
     width: 100%;
-    height: 78px;
-    background: #61b0ff;
+    border-bottom: 1px solid #e8ebf2;
+    background: rgb(255 255 255 / 94%);
+    backdrop-filter: blur(16px);
   }
-  
-  nav .wrapper {
-    position: relative;
-    max-width: 1300px;
-    padding: 0px 30px;
-    height: 70px;
-    line-height: 70px;
-    margin: auto;
+
+  .nav-inner {
+    width: min(100% - 3rem, 1440px);
+    min-height: 76px;
+    margin: 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
   }
-  
-  .wrapper .logo a {
-    color: #f2f2f2;
-    font-size: 30px;
-    font-weight: 600;
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: #172033;
     text-decoration: none;
   }
-  
-  .wrapper .nav-links {
-    display: inline-flex;
+
+  .brand:hover {
+    color: #172033;
+    text-decoration: none;
   }
-  
+
+  .brand-mark {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border-radius: 0.7rem;
+    background: var(--color-accent);
+    color: #fff;
+    font-family: 'Manrope', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+
+  .brand-name {
+    font-family: 'Manrope', sans-serif;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .nav-links li {
     list-style: none;
-    margin-top: 10px;
   }
-  
-  .nav-links li a {
-    color: #f7f7f7;
+
+  .nav-links a,
+  .signout-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0.55rem 0.85rem;
+    border: 0;
+    border-radius: 0.65rem;
+    background: transparent;
+    color: #4b5567;
     text-decoration: none;
-    font-size: 18px;
-    font-weight: 500;
-    padding: 9px 15px;
-    border-radius: 5px;
-    transition: all 0.3s ease;
-  }
-  
-  .nav-links li a:hover {
-    background: #3A3B3C;
+    font-size: 0.94rem;
+    font-weight: 600;
+    transition: background 150ms ease, color 150ms ease;
   }
 
-  .wrapper .btn {
+  .nav-links a:hover,
+  .nav-links a.active,
+  .signout-button:hover {
+    background: #f0f3f9;
+    color: #172033;
+    text-decoration: none;
+  }
+
+  .nav-links a.sign-in-link {
+    padding-inline: 1.1rem;
+    background: #172033;
     color: #fff;
-    font-size: 20px;
-    cursor: pointer;
-    display: none;
-  }
-  
-  .wrapper .btn.close-btn {
-    position: absolute;
-    right: 30px;
-    top: 10px;
-  }
-
-  nav input {
-    display: none;
   }
 
   .signout-button {
-    background: transparent;
-    color: #f7f7f7;
-    text-decoration: none;
-    font-size: 18px;
-    font-weight: 500;
-    padding: 9px 15px;
-    border-radius: 5px;
-    border: none;
-    transition: all 0.3s ease;
+    cursor: pointer;
   }
 
-  .signout-button:hover {
-    background: #3A3B3C;
+  .mobile-toggle {
+    display: none;
+    width: 42px;
+    height: 42px;
+    padding: 0.65rem;
+    border: 1px solid #e2e7f0;
+    border-radius: 0.7rem;
+    background: #fff;
   }
-  
+
+  .mobile-toggle span {
+    display: block;
+    height: 2px;
+    margin: 4px 0;
+    border-radius: 2px;
+    background: #172033;
+  }
+
+  @media (max-width: 720px) {
+    .nav-inner {
+      width: min(100% - 2rem, 1440px);
+      min-height: 68px;
+    }
+
+    .mobile-toggle {
+      display: block;
+    }
+
+    .nav-links {
+      position: absolute;
+      top: calc(100% + 1px);
+      right: 0;
+      left: 0;
+      display: none;
+      align-items: stretch;
+      gap: 0.25rem;
+      padding: 0.75rem 1rem 1rem;
+      border-bottom: 1px solid #e8ebf2;
+      background: #fff;
+      box-shadow: 0 16px 24px rgb(23 32 51 / 8%);
+    }
+
+    .nav-links.open {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .nav-links a,
+    .signout-button {
+      width: 100%;
+      justify-content: flex-start;
+    }
+  }
 </style>
