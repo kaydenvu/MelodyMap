@@ -130,6 +130,8 @@ Open `http://localhost:5173`.
 | `npm run dev` | Start the Vite development server |
 | `npm run build` | Create a production build |
 | `npm run preview` | Preview the production build locally |
+| `npm run test` | Run unit tests once |
+| `npm run test:watch` | Run unit tests in watch mode |
 | `npm run lint` | Check formatting and lint the project |
 | `npm run format` | Format the project with Prettier |
 

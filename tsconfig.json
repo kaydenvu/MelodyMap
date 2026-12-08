@@ -1,4 +1,5 @@
 {
+    "extends": "./.svelte-kit/tsconfig.json",
     "compilerOptions": {
       "target": "esnext",
       "module": "esnext",
@@ -10,12 +11,6 @@
       "esModuleInterop": true,
       "allowSyntheticDefaultImports": true,
       "sourceMap": true,
-      "baseUrl": ".",
-      "paths": {
-        "$components/*": ["src/components/*"],
-        "$lib/*": ["src/lib/*"],
-        "$stores/*": ["src/stores/*"]
-      },
       "lib": ["esnext", "dom"]
     },
     "include": ["src/**/*", "vite-env.d.ts", "svelte.config.js"],

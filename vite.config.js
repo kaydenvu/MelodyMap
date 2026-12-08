@@ -11,6 +11,10 @@ export default defineConfig({
         enhancedImages(),
         sveltekit() // SvelteKit's Vite plugin
     ],
+    test: {
+        environment: 'node',
+        include: ['src/**/*.test.js']
+    },
     server: {
         host: '127.0.0.1',
         port: 5173,
